@@ -43,3 +43,9 @@ Figures use the workbook's recorded monetary units. The currency, process by whi
 ## Implementation and scope
 
 Original dashboard: Power BI Desktop, DAX, Power Query, Excel. New reproducible analysis: Python 3, openpyxl and SQLite. The original PBIX was not modified or independently executed by this update. Forecasting, row-level security, and live reporting remain future work pending data-model and business validation.
+
+## Browser-based interactive demo
+
+[Open GitHub Pages demo (after Pages publication)](https://kunalkapoor07.github.io/Automobile-Sales-Dashboard/). No account or external provider required. Open `docs/index.html` directly for an offline copy, or serve `docs/` with `python -m http.server --directory docs 8000`.
+
+The dashboard uses aggregated output of the existing reproducible SQL analysis. It includes measure/group controls, an accessible table, CSV export and responsive layout. Refresh the checked-in aggregate data with `python generate_dashboard_data.py` after source data changes. No raw client rows are published.
