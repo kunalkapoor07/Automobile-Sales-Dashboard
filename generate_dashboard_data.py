@@ -1,16 +1,19 @@
-"""Write docs/data.js from the two saved datasets."""
+"""Write docs/data.js from the three saved datasets."""
 import json
 from pathlib import Path
 
 import analyze
 import market
+import permits
 
 OUTPUT = Path(__file__).resolve().parent / "docs" / "data.js"
 
 
 def build():
     sales, _ = analyze.read_sales()
-    return {"market": market.for_browser(market.load()), "classic": sales}
+    registrations = market.load()
+    return {"market": market.for_browser(registrations), "classic": sales,
+            "permits": permits.for_browser(permits.load(), registrations)}
 
 
 if __name__ == "__main__":

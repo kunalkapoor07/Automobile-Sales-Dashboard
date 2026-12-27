@@ -14,6 +14,20 @@ Contains information from [Monthly New Registration of Cars by Make](https://dat
 
 Changes made by `fetch_registrations.py`: importer types are added together, combinations with zero cars are dropped, and makes, fuels and body types are renamed as above. No counts are estimated.
 
+## sg_permit_rounds.csv
+
+Contains information from [COE Bidding Results / Prices](https://data.gov.sg/datasets/d_69b3380ad7e51aff3a7dcc84eba52b8a/view), published by Singapore's Land Transport Authority, accessed on 27 December 2026 from data.gov.sg under the same Open Data Licence.
+
+| Column | Meaning |
+|---|---|
+| `month`, `round` | Bidding month, 2010-01 to 2026-12, and round 1 or 2 |
+| `category` | A (smaller cars), B (larger cars) or E (any vehicle except a motorcycle) |
+| `permits` | Permits on offer |
+| `bids` | Bids received |
+| `price` | The price every winner pays, in Singapore dollars |
+
+Goods vehicle and motorcycle permits are left out. There were no rounds from April to June 2020. The line between A and B moved for electric cars in May 2022, so prices before and after are not fully alike.
+
 ## classic_car_sales.xlsx
 
 A practice workbook that came with this project's training brief (`reference/training-brief.pdf`). Who made it, and whether the sales are real, is not recorded. Neither is the currency. Treat it as an example.

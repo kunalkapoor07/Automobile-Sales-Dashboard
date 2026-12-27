@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Interactive dashboard of 545,000 new car registrations in Singapore, plus margins on 457 classic car sales.">
+<meta name="description" content="Interactive dashboard of Singapore car permit prices and 545,000 new car registrations, plus margins on 457 classic car sales.">
 <title>Car Sales Dashboard</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
@@ -14,13 +14,55 @@
     <a class="repo" href="https://github.com/kunalkapoor07/Automobile-Sales-Dashboard">Code and method on GitHub</a>
     <h1>Car Sales Dashboard</h1>
     <nav role="tablist" aria-label="Datasets">
-      <button role="tab" id="tab-market" aria-controls="market" aria-selected="true">New car market</button>
+      <button role="tab" id="tab-permits" aria-controls="permits" aria-selected="true">Permit prices</button>
+      <button role="tab" id="tab-market" aria-controls="market" aria-selected="false" tabindex="-1">New car market</button>
       <button role="tab" id="tab-classic" aria-controls="classic" aria-selected="false" tabindex="-1">Classic car dealer</button>
     </nav>
   </div>
 </header>
 <main class="wrap">
-  <section id="market" role="tabpanel" aria-labelledby="tab-market">
+  <section id="permits" role="tabpanel" aria-labelledby="tab-permits">
+    <div class="lead">
+      <h2 id="permit-headline"></h2>
+      <p id="permit-lead"></p>
+    </div>
+    <article>
+      <h3>Permit price by bidding round</h3>
+      <p class="note">Category A is for smaller or less powerful cars. Category B is for larger or more powerful ones.</p>
+      <label class="inline">Show from <select id="permit-since"></select></label>
+      <div id="permit-trend"></div>
+    </article>
+    <article>
+      <h3>Would this bid be enough next time?</h3>
+      <form id="bid-form" class="bid">
+        <fieldset><legend>Permit</legend>
+          <label><input type="radio" name="category" value="A"> Category A</label>
+          <label><input type="radio" name="category" value="B" checked> Category B</label>
+        </fieldset>
+        <label>Your bid, in Singapore dollars <input id="bid" type="number" min="1" step="1000" inputmode="numeric"></label>
+      </form>
+      <p id="bid-result" class="answer" aria-live="polite"></p>
+      <dl class="figures" id="permit-figures"></dl>
+      <details>
+        <summary>How far to trust this</summary>
+        <p class="note">No method tried here beat guessing that the price stays the same. So the page gives a range and a chance, taken from how far the price moved in the last 72 rounds. A sudden rule change or a jump in permits can break the pattern.</p>
+        <div id="chance-table" class="scroll"></div>
+        <div id="method-table" class="scroll"></div>
+      </details>
+    </article>
+    <article>
+      <h3>New cars since the official count stopped</h3>
+      <p class="note" id="estimate-note"></p>
+      <div id="estimate"></div>
+    </article>
+    <details>
+      <summary>See the numbers</summary>
+      <button type="button" id="permit-csv">Download every round as CSV</button>
+      <div id="permit-table" class="scroll"></div>
+    </details>
+  </section>
+
+  <section id="market" role="tabpanel" aria-labelledby="tab-market" hidden>
     <div class="lead">
       <h2>Electric cars went from 18% to 41% of new registrations in two years</h2>
       <p>In 2016 Honda and Toyota led Singapore's market. By January to May 2025 it was BYD, with 3,827 new cars to Toyota's 2,718.</p>
@@ -66,6 +108,7 @@
   <section id="classic" role="tabpanel" aria-labelledby="tab-classic" hidden>
     <div class="lead">
       <h2 id="classic-headline"></h2>
+      <p id="classic-reason"></p>
       <p>A sample workbook of classic and luxury car sales from 2012 to 2015. Margin here is sale price less the car's cost, delivery, spare parts and labour.</p>
     </div>
     <form class="filters" id="classic-filters" aria-label="Filter the dealer charts">
@@ -103,6 +146,7 @@
 
   <section class="about">
     <h2>About the data</h2>
+    <p>Permit prices: contains information from <a href="https://data.gov.sg/datasets/d_69b3380ad7e51aff3a7dcc84eba52b8a/view">COE Bidding Results / Prices</a>, Land Transport Authority, accessed 27 December 2026 from data.gov.sg under the same licence as below. This page is not advice on what to bid.</p>
     <p>New car market: contains information from <a href="https://data.gov.sg/datasets/d_d3f4d708e1d0a37b4365414e2fad3a07/view">Monthly New Registration of Cars by Make</a>, Land Transport Authority, accessed 27 December 2026 from data.gov.sg and made available under the terms of the <a href="https://data.gov.sg/open-data-licence">Open Data Licence version 1.0</a>. A registration is a car put on the road, which is close to a sale but not the same.</p>
     <p>Classic car dealer: a practice workbook whose origin and currency are not recorded. Treat it as an example, not market evidence. Client names are left out.</p>
   </section>
@@ -110,6 +154,7 @@
 <footer class="wrap">Portfolio demo · Kunal Kapoor</footer>
 <script src="data.js"></script>
 <script src="charts.js"></script>
+<script src="permits.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

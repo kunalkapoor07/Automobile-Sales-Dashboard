@@ -168,11 +168,25 @@ function drawClassic() {
   dataTable($("classic-table"), "Sales and margin by make", classicColumns, classicRows);
 }
 const allLosses = classic.filter((r) => r.margin < 0).length;
+const belowCost = classic.filter((r) => r.margin < 0 && r.sale < r.cost).length;
+$("classic-reason").textContent = `${belowCost} of the ${allLosses} were priced below what the dealer paid for the car. Only ${allLosses - belowCost} were tipped into a loss by delivery, parts and labour, so the fix is the asking price, not the workshop.`;
 $("classic-headline").textContent = `${allLosses} of ${classic.length} cars were sold for less than they cost`;
 
+/* ---------- Permit prices ---------- */
+fill($("permit-since"), [...new Set(DATA.permits.labels.map((label) => label.slice(0, 4)))].slice(0, -1));
+$("permit-since").value = "2016";
+$("permit-since").addEventListener("change", drawPermits);
+const suggestBid = () => { $("bid").value = Math.round(DATA.permits[document.querySelector("input[name=category]:checked").value].price.at(-1) / 1000) * 1000; };
+suggestBid();
+$("bid-form").addEventListener("submit", (event) => event.preventDefault());
+$("bid").addEventListener("input", drawBid);
+document.querySelectorAll("input[name=category]").forEach((input) => input.addEventListener("change", () => { suggestBid(); drawBid(); }));
+$("permit-csv").addEventListener("click", () => downloadCsv("permit-rounds.csv", permitColumns, permitRows));
+
 /* ---------- Page ---------- */
-const tabs = [$("tab-market"), $("tab-classic")];
-function openTab(tab, focus) {
+const tabs = [$("tab-permits"), $("tab-market"), $("tab-classic")];
+const drawings = { permits: drawPermits, market: drawMarket, classic: drawClassic };
+function openTab(tab, focus, first) {
   tabs.forEach((t) => {
     const on = t === tab;
     t.setAttribute("aria-selected", String(on));
@@ -180,13 +194,16 @@ function openTab(tab, focus) {
     $(t.getAttribute("aria-controls")).hidden = !on;
   });
   if (focus) tab.focus();
-  history.replaceState(null, "", tab === tabs[1] ? "#classic" : "#market");
+  /* Not on the first load, where the browser would scroll past the header. */
+  if (!first) history.replaceState(null, "", `#${tab.getAttribute("aria-controls")}`);
   draw();
 }
-const draw = () => ($("market").hidden ? drawClassic() : drawMarket());
+const draw = () => drawings[Object.keys(drawings).find((name) => !$(name).hidden)]();
 tabs.forEach((tab, i) => {
   tab.addEventListener("click", () => openTab(tab));
-  tab.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") openTab(tabs[1 - i], true); });
+  tab.addEventListener("keydown", (e) => { const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step) openTab(tabs[(i + step + tabs.length) % tabs.length], true);
+  });
 });
 ["market", "classic"].forEach((name) => {
   const form = $(`${name}-filters`);
@@ -204,4 +221,4 @@ window.addEventListener("resize", () => {
   lastWidth = window.innerWidth;
   requestAnimationFrame(draw);
 });
-openTab(location.hash === "#classic" ? tabs[1] : tabs[0]);
+openTab(tabs.find((tab) => `#${tab.getAttribute("aria-controls")}` === location.hash) || tabs[0], false, true);

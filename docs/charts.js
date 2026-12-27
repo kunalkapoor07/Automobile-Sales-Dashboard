@@ -39,7 +39,7 @@ function short(value) {
 }
 
 /* One line per series, one shared y axis, and a readout that follows the pointer or arrow keys. */
-function lineChart(host, { labels, series, format = short, title, tickEvery }) {
+function lineChart(host, { labels, series, format = short, title, tickEvery, tickText = (label) => label }) {
   const width = Math.max(300, host.clientWidth);
   const height = width < 480 ? 230 : 280;
   const named = series.length > 1;
@@ -61,11 +61,13 @@ function lineChart(host, { labels, series, format = short, title, tickEvery }) {
   labels.forEach((label, i) => {
     if (i % every === 0) {
       root.append(svg("text", { x: x(i), y: height - 8, "text-anchor": "middle", class: "tick" },
-        tickEvery ? label.slice(0, 4) : label));
+        tickEvery ? label.slice(0, 4) : tickText(label)));
     }
   });
   series.forEach((s) => {
-    const path = s.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+    /* A null is a month with no figure, so the line stops there. */
+    const path = s.values.map((v, i) => (v === null ? ""
+      : `${i && s.values[i - 1] !== null ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)).join("");
     if (!named) {
       root.append(svg("path", { d: `${path}L${x(labels.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z`, fill: s.color,
         "fill-opacity": 0.1 }));
@@ -84,13 +86,15 @@ function lineChart(host, { labels, series, format = short, title, tickEvery }) {
     cursor.setAttribute("x2", x(current));
     cursor.setAttribute("visibility", visible ? "visible" : "hidden");
     series.forEach((s, k) => {
+      const known = s.values[current] !== null;
+      dots[k].setAttribute("visibility", known ? "visible" : "hidden");
+      if (!known) return;
       dots[k].setAttribute("cx", x(current));
       dots[k].setAttribute("cy", y(s.values[current]));
-      dots[k].setAttribute("visibility", "visible");
     });
     readout.replaceChildren(el("strong", {}, labels[current]),
       ...series.map((s) => el("span", {}, el("i", { class: "key", style: `background:${s.color}` }),
-        `${s.name} ${(s.exact || format)(s.values[current])}`)));
+        s.values[current] === null ? s.name : `${s.name} ${(s.exact || format)(s.values[current])}`)));
   }
   root.addEventListener("pointermove", (event) => {
     const box = root.getBoundingClientRect();
