@@ -1,1 +1,115 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Automobile Sales Explorer</title><link rel="stylesheet" href="styles.css"></head><body><header><a href="https://github.com/kunalkapoor07/Automobile-Sales-Dashboard">Repository & methodology ↗</a><h1>Automobile Sales Explorer</h1><p>Examine the original workbook through transparent, reproducible sales measures.</p></header><main><div class="grid" id="metrics" aria-label="Dataset totals"></div><section><h2>Explore aggregate sales</h2><div class="controls"><label>Group by<select id="group"><option value="make">Make</option><option value="country">Country</option><option value="month">Month</option><option value="vehicle">Vehicle type</option></select></label><label>Measure<select id="measure"><option value="recorded_sale_price">Recorded sale price</option><option value="records">Records</option><option value="sale_minus_cost">Sale minus cost</option></select></label><button id="download">Download aggregated CSV</button></div><div class="bar-grid" id="bars" role="img" aria-label="Selected measure (top 12 groups)"></div><p class="note">Chart shows up to 12 groups; the complete selection is available in the table.</p><div class="scroll"><table id="results" aria-label="Aggregate sales"></table></div></section><section><h2>Data scope</h2><p>Uses the repository’s original Automobile workbook. Only aggregates are published; client names and individual records are excluded. Currency and discount interpretation have not been verified; sale minus cost is a proxy, not accounting profit.</p></section></main><footer>Portfolio demo · Kunal Kapoor</footer><script src="data.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Interactive dashboard of 545,000 new car registrations in Singapore, plus margins on 457 classic car sales.">
+<title>Car Sales Dashboard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="repo" href="https://github.com/kunalkapoor07/Automobile-Sales-Dashboard">Code and method on GitHub</a>
+    <h1>Car Sales Dashboard</h1>
+    <nav role="tablist" aria-label="Datasets">
+      <button role="tab" id="tab-market" aria-controls="market" aria-selected="true">New car market</button>
+      <button role="tab" id="tab-classic" aria-controls="classic" aria-selected="false" tabindex="-1">Classic car dealer</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="market" role="tabpanel" aria-labelledby="tab-market">
+    <div class="lead">
+      <h2>Electric cars went from 18% to 41% of new registrations in two years</h2>
+      <p>In 2016 Honda and Toyota led Singapore's market. By January to May 2025 it was BYD, with 3,827 new cars to Toyota's 2,718.</p>
+    </div>
+    <form class="filters" id="market-filters" aria-label="Filter the market charts">
+      <label>From <select id="from"></select></label>
+      <label>To <select id="to"></select></label>
+      <label>Body type <select id="body"></select></label>
+      <label>Fuel <select id="fuel"></select></label>
+      <button type="reset">Clear filters</button>
+    </form>
+    <p class="note" id="market-note" aria-live="polite"></p>
+    <dl class="figures" id="market-figures"></dl>
+    <article>
+      <h3 id="trend-title"></h3>
+      <div id="trend"></div>
+    </article>
+    <div class="pair">
+      <article>
+        <h3>Top makes</h3>
+        <p class="note">Pick up to three to compare them over time.</p>
+        <div id="makes" class="bars"></div>
+      </article>
+      <div>
+        <article>
+          <h3>Share that is electric</h3>
+          <p class="note">Starts in 2023, the first full year the source counts electric cars separately.</p>
+          <div id="electric"></div>
+        </article>
+        <article>
+          <h3>Body type</h3>
+          <div id="bodies" class="bars"></div>
+        </article>
+      </div>
+    </div>
+    <details>
+      <summary>See the numbers</summary>
+      <button type="button" id="market-csv">Download as CSV</button>
+      <div id="market-table" class="scroll"></div>
+    </details>
+  </section>
+
+  <section id="classic" role="tabpanel" aria-labelledby="tab-classic" hidden>
+    <div class="lead">
+      <h2 id="classic-headline"></h2>
+      <p>A sample workbook of classic and luxury car sales from 2012 to 2015. Margin here is sale price less the car's cost, delivery, spare parts and labour.</p>
+    </div>
+    <form class="filters" id="classic-filters" aria-label="Filter the dealer charts">
+      <label>Year <select id="c-year"></select></label>
+      <label>Country <select id="c-country"></select></label>
+      <label>Body type <select id="c-vehicle"></select></label>
+      <button type="reset">Clear filters</button>
+    </form>
+    <p class="note" id="classic-note" aria-live="polite"></p>
+    <dl class="figures" id="classic-figures"></dl>
+    <article>
+      <h3>Sales by month</h3>
+      <div id="classic-trend"></div>
+    </article>
+    <div class="pair">
+      <article>
+        <h3>Margin by make</h3>
+        <div id="classic-makes" class="bars"></div>
+      </article>
+      <article>
+        <h3>Sales by country</h3>
+        <div id="classic-countries" class="bars"></div>
+      </article>
+    </div>
+    <article>
+      <h3>Largest losses</h3>
+      <div id="losses" class="scroll"></div>
+    </article>
+    <details>
+      <summary>See the numbers by make</summary>
+      <button type="button" id="classic-csv">Download as CSV</button>
+      <div id="classic-table" class="scroll"></div>
+    </details>
+  </section>
+
+  <section class="about">
+    <h2>About the data</h2>
+    <p>New car market: contains information from <a href="https://data.gov.sg/datasets/d_d3f4d708e1d0a37b4365414e2fad3a07/view">Monthly New Registration of Cars by Make</a>, Land Transport Authority, accessed 27 December 2026 from data.gov.sg and made available under the terms of the <a href="https://data.gov.sg/open-data-licence">Open Data Licence version 1.0</a>. A registration is a car put on the road, which is close to a sale but not the same.</p>
+    <p>Classic car dealer: a practice workbook whose origin and currency are not recorded. Treat it as an example, not market evidence. Client names are left out.</p>
+  </section>
+</main>
+<footer class="wrap">Portfolio demo · Kunal Kapoor</footer>
+<script src="data.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

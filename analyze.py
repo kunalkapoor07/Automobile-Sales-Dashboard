@@ -1,51 +1,92 @@
-"""Read the checked-in automobile workbook and generate aggregated SQL KPIs."""
+"""Read the classic car sales workbook and total it with SQL."""
 import argparse
 import json
 import math
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+
 from openpyxl import load_workbook
 
-DEFAULT=Path(__file__).parent/'Automobile _Project_Dashboard_Datasets (1).xlsx'
-FIELDS=('Make','CountryName','InvoiceDate','SalePrice','CostPrice','TotalDiscount','VehicleType')
+DEFAULT = Path(__file__).resolve().parent / "data" / "classic_car_sales.xlsx"
+MONEY = ("SalePrice", "CostPrice", "TotalDiscount")
+EXTRAS = ("DeliveryCharge", "SpareParts", "LaborCost")
+FIELDS = ("Make", "Model", "CountryName", "InvoiceDate", "VehicleType", *MONEY, *EXTRAS)
+GROUPS = ("make", "country", "month", "vehicle")
+MEASURES = """COUNT(*) AS records, SUM(sale) AS sales, SUM(cost) AS car_cost,
+    SUM(extras) AS extra_costs, SUM(discount) AS discounts,
+    SUM(sale - cost - extras) AS margin,
+    SUM(sale - cost - extras < 0) AS sold_at_loss"""
 
-def financial(value):
+
+def money(value, allow_credit=False):
     try:
-        val=float(value)
-        return val if math.isfinite(val) and val>=0 else None
-    except (TypeError,ValueError):
+        amount = float(value)
+    except (TypeError, ValueError):
         return None
+    return amount if math.isfinite(amount) and (amount >= 0 or allow_credit) else None
+
+
+def read_sales(path=DEFAULT):
+    """Return (sales, skipped). Client names are never read out of the workbook."""
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    try:
+        rows = workbook["Automobile"].iter_rows(values_only=True)
+        header = next(rows)
+        columns = {field: header.index(field) for field in FIELDS}
+        sales, skipped = [], 0
+        for row in rows:
+            record = {field: row[column] for field, column in columns.items()}
+            amounts = {field: money(record[field]) for field in MONEY}
+            # 44 sales have a negative delivery charge. It is kept as a credit.
+            extras = [money(record[field], allow_credit=True) for field in EXTRAS]
+            if (not isinstance(record["InvoiceDate"], datetime) or None in amounts.values() or None in extras
+                    or not record["Make"] or not record["CountryName"]):
+                skipped += 1
+                continue
+            sales.append({
+                "make": str(record["Make"]).strip(),
+                "model": str(record["Model"] or "Unknown").strip(),
+                "country": str(record["CountryName"]).strip(),
+                "vehicle": str(record["VehicleType"] or "Unknown").strip(),
+                "month": record["InvoiceDate"].strftime("%Y-%m"),
+                "sale": amounts["SalePrice"],
+                "cost": amounts["CostPrice"],
+                "discount": amounts["TotalDiscount"],
+                "extras": sum(extras),
+            })
+        return sales, skipped
+    finally:
+        workbook.close()
+
 
 def analyze(path=DEFAULT):
-    wb=load_workbook(path,read_only=True,data_only=True)
-    try:
-        rows=wb['Automobile'].iter_rows(values_only=True)
-        header=next(rows)
-        indices={field:header.index(field) for field in FIELDS}
-        with sqlite3.connect(':memory:') as db:
-            db.row_factory=sqlite3.Row
-            db.execute('CREATE TABLE sales (make TEXT, country TEXT, month TEXT, sale REAL, cost REAL, discount REAL, vehicle TEXT)')
-            skipped=0
-            for row in rows:
-                r={k:row[i] for k,i in indices.items()}
-                values=[financial(r[k]) for k in ('SalePrice','CostPrice','TotalDiscount')]
-                if not isinstance(r['InvoiceDate'],datetime) or any(v is None for v in values) or not r['Make'] or not r['CountryName']:
-                    skipped+=1;continue
-                db.execute('INSERT INTO sales VALUES(?,?,?,?,?,?,?)',(str(r['Make']),str(r['CountryName']),r['InvoiceDate'].strftime('%Y-%m'),*values,str(r['VehicleType'] or 'Unknown')))
-            measures='COUNT(*) AS records, SUM(sale) AS recorded_sale_price, SUM(discount) AS recorded_discount, SUM(cost) AS recorded_cost, SUM(sale-cost) AS sale_minus_cost'
-            summary=dict(db.execute('SELECT '+measures+' FROM sales').fetchone())
-            groups={}
-            for field in ('make','country','month','vehicle'):
-                groups[field]=[dict(x) for x in db.execute('SELECT '+field+', '+measures+' FROM sales GROUP BY '+field+' ORDER BY '+('month' if field=='month' else 'recorded_sale_price DESC'))]
-            return {'summary':summary,'skipped':skipped,'breakdowns':groups}
-    finally: wb.close()
+    sales, skipped = read_sales(path)
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("""CREATE TABLE sales (make TEXT, model TEXT, country TEXT, vehicle TEXT, month TEXT,
+                      sale REAL, cost REAL, discount REAL, extras REAL)""")
+        db.executemany("""INSERT INTO sales VALUES
+                          (:make, :model, :country, :vehicle, :month, :sale, :cost, :discount, :extras)""", sales)
+        summary = dict(db.execute(f"SELECT {MEASURES} FROM sales").fetchone())
+        # Column names come from the fixed GROUPS tuple, never from input.
+        breakdowns = {
+            group: [dict(row) for row in db.execute(
+                f"SELECT {group}, {MEASURES} FROM sales GROUP BY {group} "
+                f"ORDER BY {'month' if group == 'month' else 'sales DESC'}")]
+            for group in GROUPS
+        }
+    return {"summary": summary, "skipped": skipped, "breakdowns": breakdowns}
 
-if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--input',type=Path,default=DEFAULT)
-    p.add_argument('--output',type=Path)
-    a=p.parse_args()
-    result=json.dumps(analyze(a.input),indent=2,allow_nan=False)
-    if a.output:a.output.write_text(result+'\n',encoding='utf-8')
-    else:print(result)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, default=DEFAULT)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    result = json.dumps(analyze(args.input), indent=2, allow_nan=False)
+    if args.output:
+        args.output.write_text(result + "\n", encoding="utf-8")
+    else:
+        print(result)

@@ -1,51 +1,60 @@
 # Automobile Sales Dashboard
 
-A Power BI business intelligence portfolio project analyzing automobile sales by make, country, time period and vehicle type. The original PBIX, datasets, PDF report and screenshots are preserved. A new standalone SQL-backed Python analysis makes the key workbook metrics reproducible without Power BI Desktop.
+An interactive dashboard about car sales, built from published registration data and a sample dealer workbook.
 
-## Assets
+**[Open the live dashboard](https://kunalkapoor07.github.io/Automobile-Sales-Dashboard/)**
 
-- [Power BI dashboard](Automobile_PowerBI_Project.pbix)
-- [Project report](Project-3%28Automobile%20Dashboard%20Analysis%29%20%282%29.pdf)
-- [Original workbook](Automobile%20_Project_Dashboard_Datasets%20%281%29.xlsx)
-- [Secondary workbook](Sales_Analysis_Dashboard_Datasets%20%284%29.xlsx)
-- [Dashboard screenshots](#preview)
+![New car market tab, comparing BYD and Toyota by month](images/market.png)
 
-## Reproduce the sales summary
+## What it shows
+
+**New car market.** All 545,462 new cars registered in Singapore from January 2016 to May 2025.
+
+- Electric cars rose from 18% of registrations in 2023 to 41% in January to May 2025.
+- BYD registered 3,827 cars in January to May 2025, ahead of Toyota's 2,718. Toyota and Honda led in 2016.
+- SUVs grew from 32% of registrations in 2016 to 51% in 2024. Sedans fell from 37% to 24%.
+
+**Classic car dealer.** 457 sales in a sample workbook, from 2012 to 2015.
+
+- 98 cars, about one in five, sold for less than the car, delivery, parts and labour cost. They lost 1.67 million in total, against an overall margin of 10.24 million.
+- Jaguar had the most sales (129) but kept only 18% of its sales value, against 42% for Rolls Royce.
+- TVR lost money overall. 9 of its 14 cars sold at a loss.
+
+If the workbook described a real dealer, three actions would follow: check full cost before agreeing a price, review what the dealer pays for Jaguars, and stop buying TVRs unless the price improves.
+
+You can filter both tabs, compare up to three makes over time, and download the numbers as CSV. It works on a phone, with a keyboard and in dark mode.
+
+## Run it
+
+Open `docs/index.html` in a browser. Nothing needs installing.
+
+To rebuild the data or run the checks:
 
 ```bash
-pip install -r requirements.txt
-python analyze.py --output summary.json
-python -m unittest discover -s tests -v
+pip install -r requirements-dev.txt
+python generate_dashboard_data.py          # rebuild docs/data.js
+python analyze.py                          # dealer totals from SQL
+python market.py                           # registration totals
+python -m unittest discover -s tests -v    # needs Google Chrome
 ```
 
-The script reads the Automobile sheet, validates numeric fields and dates, aggregates SQL results by make, country, month and vehicle type, and excludes client names from its outputs. An alternative compatible workbook can be given using `--input`.
+`python fetch_registrations.py` downloads the latest registrations. The known totals in the tests then need updating.
 
-### Verified workbook findings
+## How it is built
 
-| Metric | Result |
-|---|---:|
-| Valid records | 457 |
-| Recorded sale price total | 31,697,940 |
-| Recorded cost total | 20,409,895 |
-| Sale price minus cost | 11,288,045 |
-| Recorded discount total | 225,295.02 |
-| Highest recorded sale-price make | Aston Martin (10,686,040) |
-| Highest recorded sale-price country | United Kingdom (15,725,000) |
+| File | Job |
+|---|---|
+| `fetch_registrations.py` | Downloads and cleans the registrations |
+| `market.py` | Totals them and prepares them for the browser |
+| `analyze.py` | Validates the dealer workbook and totals it with SQLite |
+| `docs/` | The dashboard, in plain JavaScript and SVG |
+| `tests/` | Data checks, and a Chrome test that compares the page with the Python totals |
 
-Figures use the workbook's recorded monetary units. The currency, process by which discounts affect sale prices, and whether costs include all expenses are not independently verified. The difference between recorded sale price and cost is a **proxy**, not accounting profit. Records are not presumed to be unique customers or invoices. The secondary workbook is not included in these metrics.
+## Limits
 
-## Preview
+- A registration is a car put on the road, which is close to a sale but not the same.
+- Singapore limits new cars through a quota, so its totals do not describe demand elsewhere.
+- Electric cars are only reported separately for full years from 2023, so the electric share starts there.
+- The dealer workbook's origin and currency are unknown. Margin leaves out overheads and tax. The discount column is not subtracted, because the workbook does not say whether prices already include it.
 
-![Original dashboard screenshot](Screenshot%202026-04-02%20155910.png)
-
-[Additional screenshot 1](Screenshot%202026-04-02%20155923.png) · [Screenshot 2](Screenshot%202026-04-02%20160021.png) · [Screenshot 3](Screenshot%202026-04-02%20160038.png) · [Screenshot 4](Screenshot%202026-04-02%20160054.png)
-
-## Implementation and scope
-
-Original dashboard: Power BI Desktop, DAX, Power Query, Excel. New reproducible analysis: Python 3, openpyxl and SQLite. The original PBIX was not modified or independently executed by this update. Forecasting, row-level security, and live reporting remain future work pending data-model and business validation.
-
-## Browser-based interactive demo
-
-[Open GitHub Pages demo (after Pages publication)](https://kunalkapoor07.github.io/Automobile-Sales-Dashboard/). No account or external provider required. Open `docs/index.html` directly for an offline copy, or serve `docs/` with `python -m http.server --directory docs 8000`.
-
-The dashboard uses aggregated output of the existing reproducible SQL analysis. It includes measure/group controls, an accessible table, CSV export and responsive layout. Refresh the checked-in aggregate data with `python generate_dashboard_data.py` after source data changes. No raw client rows are published.
+Sources, licence and column meanings are in [data/SOURCES.md](data/SOURCES.md). An earlier version included a Power BI file and screenshots that showed office supplies rather than cars. They were removed and remain in the Git history.
