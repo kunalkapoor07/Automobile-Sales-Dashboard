@@ -28,6 +28,17 @@ Contains information from [COE Bidding Results / Prices](https://data.gov.sg/dat
 
 Goods vehicle and motorcycle permits are left out. There were no rounds from April to June 2020. The line between A and B moved for electric cars in May 2022, so prices before and after are not fully alike.
 
+## sg_monthly_counts.csv
+
+Contains information from [New Registration Of Motor Vehicles Under Vehicle Quota System, Monthly](https://data.gov.sg/datasets/d_529752a3d78beb78bd4f38e3be37f1b6/view), published by the Singapore Department of Statistics with Land Transport Authority figures, accessed on 28 December 2026 from data.gov.sg under the same Open Data Licence.
+
+| Column | Meaning |
+|---|---|
+| `month` | Month of registration, 2016-01 to 2026-01 |
+| `category_a`, `category_b` | New cars registered with each permit category |
+
+It has no makes, so it is used only for monthly totals. In the months both files cover, A and B together are within 4% of the count by make, and 0.5% lower in total.
+
 ## classic_car_sales.xlsx
 
 A practice workbook that came with this project's training brief (`reference/training-brief.pdf`). Who made it, and whether the sales are real, is not recorded. Neither is the currency. Treat it as an example.

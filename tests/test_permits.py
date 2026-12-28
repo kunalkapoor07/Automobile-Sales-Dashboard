@@ -1,5 +1,6 @@
 import unittest
 
+import fetch_monthly_counts
 import fetch_permits
 import market
 import permits
@@ -14,6 +15,11 @@ class Cleaning(unittest.TestCase):
     def test_keeps_car_categories_and_reads_commas(self):
         rows = fetch_permits.compact([record(), record(vehicle_class="Category D")])
         self.assertEqual(rows, [("2024-01", 1, "A", 1000, 1500, 85000)])
+
+    def test_monthly_counts_become_rows(self):
+        records = [{"DataSeries": "  Category A: Cars", "2026Jan": "2484", "2015Dec": "1", "_id": 2},
+                   {"DataSeries": "  Category B: Cars", "2026Jan": "1747", "2015Dec": "1", "_id": 3}]
+        self.assertEqual(fetch_monthly_counts.compact(records), [("2026-01", 2484, 1747)])
 
     def test_repeated_or_empty_rounds_stop_the_refresh(self):
         with self.assertRaises(ValueError):
@@ -66,9 +72,18 @@ class SavedData(unittest.TestCase):
 
     def test_estimate_beats_last_year_and_starts_after_the_count(self):
         registrations = market.load()
-        result = permits.estimate_registrations(self.rows, registrations)
+        result = permits.estimate_registrations(self.rows, registrations, permits.load_counts())
         self.assertLess(result["miss"], result["miss_same_month_last_year"] * 0.6)
         self.assertGreater(min(result["estimates"]), max(row["month"] for row in registrations))
+        self.assertLess(result["later"]["miss"], result["later"]["miss_same_month_last_year"] * 0.6)
+
+    def test_the_two_official_counts_agree(self):
+        by_make = {}
+        for row in market.load():
+            by_make[row["month"]] = by_make.get(row["month"], 0) + row["registrations"]
+        counts = permits.load_counts()
+        for month, number in by_make.items():
+            self.assertAlmostEqual(counts[month] / number, 1, delta=0.04, msg=month)
 
 
 if __name__ == "__main__":

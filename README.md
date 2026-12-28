@@ -12,7 +12,7 @@ Singapore car permit prices, new car registrations and a sample dealer workbook,
 
 - Category B, for larger cars, fell 30% to S$90,001 in the last round of 2026.
 - Enter a bid and see how likely it is to be enough in the next round.
-- Permits on offer suggest about 57,000 new cars in 2026, although the official count by make stops in May 2025.
+- Singapore registered 52,381 new cars in 2025, 23% more than in 2024. Permits on offer suggest about 56,000 in 2026.
 
 **New car market.** All 545,462 new cars registered in Singapore from January 2016 to May 2025.
 
@@ -49,6 +49,8 @@ Nothing tried beat "no change", so the page does not claim to know the next pric
 
 The estimate of new cars was fitted before 2024 and tested on the 17 months after. It missed by 14% a month on average, against 27% for using the same month a year earlier.
 
+A later official count then gave a second test. The estimates for June 2025 to January 2026 had been published here before those months were added. They came to 36,811 cars, and 37,366 were registered. Single months missed by 9% on average, against 18% for the year before. The worst was December 2025, which was 26% too low.
+
 ## Run it
 
 Open `docs/index.html` in a browser. Nothing needs installing.
@@ -58,6 +60,7 @@ To rebuild the data or run the checks:
 ```bash
 pip install -r requirements-dev.txt
 python fetch_permits.py                    # get the latest bidding rounds
+python fetch_monthly_counts.py             # get the latest monthly count of new cars
 python generate_dashboard_data.py          # rebuild docs/data.js
 python permits.py                          # the forecast tests above
 python analyze.py                          # dealer totals from SQL
@@ -73,6 +76,7 @@ python -m unittest discover -s tests -v    # needs Google Chrome
 |---|---|
 | `fetch_registrations.py` | Downloads and cleans the registrations |
 | `fetch_permits.py`, `permits.py` | Download the bidding rounds, make the forecasts and test them |
+| `fetch_monthly_counts.py` | Downloads the monthly count of new cars, which has no makes but runs to January 2026 |
 | `market.py` | Totals them and prepares them for the browser |
 | `analyze.py` | Validates the dealer workbook and totals it with SQLite |
 | `docs/` | The dashboard, in plain JavaScript and SVG |

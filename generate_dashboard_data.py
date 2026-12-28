@@ -1,4 +1,4 @@
-"""Write docs/data.js from the three saved datasets."""
+"""Write docs/data.js from the four saved datasets."""
 import json
 from pathlib import Path
 
@@ -13,7 +13,7 @@ def build():
     sales, _ = analyze.read_sales()
     registrations = market.load()
     return {"market": market.for_browser(registrations), "classic": sales,
-            "permits": permits.for_browser(permits.load(), registrations)}
+            "permits": permits.for_browser(permits.load(), registrations, permits.load_counts())}
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ from statistics import mean, median
 import market
 
 DATA = Path(__file__).resolve().parent / "data" / "sg_permit_rounds.csv"
+COUNTS = DATA.with_name("sg_monthly_counts.csv")
 HISTORY = 72             # past rounds whose changes set the range, about three years
 FIRST_TEST = "2017-01"
 BIDS = (-0.10, -0.05, -0.02, 0.02, 0.05, 0.10)   # test bids, relative to the last price
@@ -24,6 +25,12 @@ def load(path=DATA):
     with open(path, encoding="utf-8", newline="") as handle:
         return [{"month": row["month"], "round": int(row["round"]), "category": row["category"],
                  **{key: int(row[key]) for key in ("permits", "bids", "price")}} for row in csv.DictReader(handle)]
+
+
+def load_counts(path=COUNTS):
+    """New cars registered each month, from the official count that has no makes."""
+    with open(path, encoding="utf-8", newline="") as handle:
+        return {row["month"]: int(row["category_a"]) + int(row["category_b"]) for row in csv.DictReader(handle)}
 
 
 def series(rows, category):
@@ -107,10 +114,11 @@ def months_between(first, last):
     return found
 
 
-def estimate_registrations(rows, registrations):
+def estimate_registrations(rows, registrations, counts):
     """Estimate monthly registrations from the permits on offer in that month and the one before.
 
     The weight is one number: cars registered per permit. It is fitted before 2024 and tested after.
+    "later" compares the estimates with the months that were published after they were first made.
     """
     permits = permits_by_month(rows)
     counted = Counter()
@@ -131,7 +139,13 @@ def estimate_registrations(rows, registrations):
     year_before = {m: counted[f"{int(m[:4]) - 1}{m[4:]}"] for m in tested}
     final = weight(known)
     estimates = {m: round(final * offered(m)) for m in months_between(max(counted), max(permits))[1:]}
+    later = {m: counts[m] for m in estimates if m in counts}
     return {
+        "later": {"counts": later,
+                  "miss": round(mean(abs(estimates[m] - n) / n for m, n in later.items()), 3),
+                  "miss_same_month_last_year": round(mean(abs(counts[f"{int(m[:4]) - 1}{m[4:]}"] - n) / n
+                                                          for m, n in later.items()), 3),
+                  "estimated": sum(estimates[m] for m in later), "actual": sum(later.values())},
         "test_months": len(tested),
         "miss": round(mean(abs(fitted * offered(m) - counted[m]) / counted[m] for m in tested), 3),
         "miss_same_month_last_year": round(mean(abs(year_before[m] - counted[m]) / counted[m] for m in tested), 3),
@@ -142,7 +156,7 @@ def estimate_registrations(rows, registrations):
     }
 
 
-def for_browser(rows, registrations):
+def for_browser(rows, registrations, counts):
     names = {}
     for category in ("A", "B"):
         rounds = series(rows, category)
@@ -151,7 +165,7 @@ def for_browser(rows, registrations):
     labels = [f"{row['month']} round {row['round']}" for row in series(rows, "A")]
     if labels != [f"{row['month']} round {row['round']}" for row in series(rows, "B")]:
         raise ValueError("Categories A and B do not cover the same rounds")
-    return {"labels": labels, "history": HISTORY, **names, "sales": estimate_registrations(rows, registrations)}
+    return {"labels": labels, "history": HISTORY, **names, "sales": estimate_registrations(rows, registrations, counts)}
 
 
 if __name__ == "__main__":
@@ -162,4 +176,4 @@ if __name__ == "__main__":
         low, high = next_range(prices)
         print(f"Category {name}: last price ${prices[-1]:,} in {rounds[-1]['month']}, next 80% range ${low:,.0f} to ${high:,.0f}")
         print("  ", test_forecasts(data, name))
-    print("Registrations:", estimate_registrations(data, market.load()))
+    print("Registrations:", estimate_registrations(data, market.load(), load_counts()))

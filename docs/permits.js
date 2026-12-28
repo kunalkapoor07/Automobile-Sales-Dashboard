@@ -67,14 +67,16 @@ function drawPermits() {
 
   const { sales } = DATA.permits;
   const counted = sumBy(market, "month", (r) => r.count);
+  const official = (m) => counted.get(m) ?? sales.later.counts[m] ?? null;
   const months = [...DATA.market.month.filter((m) => m >= "2023-01"), ...Object.keys(sales.estimates)];
   lineChart($("estimate"), { labels: months, title: "New cars registered each month",
-    series: [{ name: "Official count", color: "var(--accent)", exact: whole, values: months.map((m) => counted.get(m) ?? null) },
+    series: [{ name: "Official count", color: "var(--accent)", exact: whole, values: months.map(official) },
       { name: "Estimate from permits", color: COLORS.B, exact: (v) => `about ${whole(Math.round(v / 100) * 100)}`, values: months.map((m) => sales.estimates[m] ?? null) }] });
   const lastYear = months.at(-1).slice(0, 4);
   const year = Object.entries(sales.estimates).filter(([m]) => m.startsWith(lastYear));
-  $("estimate-note").textContent = `The official count by make stops in ${monthName(DATA.market.month.at(-1))}. Permits on offer suggest about ${whole(Math.round(total(year, ([, n]) => n) / 1000) * 1000)} new cars in ${year.length === 12 ? "" : `the first ${year.length} months of `}${lastYear}. `
-    + `Tested on ${sales.test_months} months it had not seen, this estimate missed by ${Math.round(sales.miss * 100)}% a month on average. Using the same month a year earlier missed by ${Math.round(sales.miss_same_month_last_year * 100)}%.`;
+  const { later } = sales;
+  $("estimate-note").textContent = `Permits on offer suggest about ${whole(Math.round(total(year, ([m, n]) => official(m) ?? n) / 1000) * 1000)} new cars in ${year.length === 12 ? "" : `the first ${year.length} months of `}${lastYear}. The official count so far ends in ${monthName(Object.keys(later.counts).at(-1))}. `
+    + `The estimate used counts up to ${monthName(DATA.market.month.at(-1))}. Over the next ${Object.keys(later.counts).length} months it said ${whole(later.estimated)} cars and ${whole(later.actual)} were registered. It missed single months by ${Math.round(later.miss * 100)}% on average, against ${Math.round(later.miss_same_month_last_year * 100)}% for using the same month a year earlier.`;
   const test = DATA.permits.B.test;
   dataTable($("method-table"), `Average miss over ${test.rounds} rounds since 2017`,
     [{ key: "name", name: "Guess for the next price" }, { key: "a", name: "Category A", format: dollars }, { key: "b", name: "Category B", format: dollars }],
